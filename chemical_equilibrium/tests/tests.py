@@ -39,6 +39,9 @@ Casos:
   x) S28: Si epitaxial por Lagrange vs s24_ej3, R mínimo, signo de la prueba de
      fase, Δ_C = −ln a_C, fase inestable rechazada y fase con n < 0 quitada,
      H2O(l) analítico, sistema de Lagrange explícito
+  y) S29: Si epitaxial contra la diapositiva Resultados de la maestra (1:10 con
+     Si(s), D_s = λ_Si del gas solo y p_SiCl4 con R = 1), y hematita + H2,
+     caso A, contra las notas de clase (λ, y, moles, M y D_s)
 """
 
 from __future__ import annotations
@@ -1362,11 +1365,69 @@ def caso_x():
           0, atol=1e-10)
 
 
+# ---------------------------------------------------------------- caso y
+def caso_y():
+    head("y) S29: Si epitaxial contra la diapositiva de la maestra; hematita + H2, caso A")
+    si = cargar_ejercicio("s28_si_epitaxial_lagrange")
+    # a) 1:10 con Si(s): la maestra da 6 decimales -> media unidad del último
+    MAE = {"SiCl4": ("0.144599 0.506008 0.307098 0.026287 0.000632 0.000006 9.463068 0.712267",
+                     11.159967, 0.015368, "1.314929E+5", 891.332515),
+           "SiCl3H": ("0.119480 0.338005 0.232301 0.022518 0.000614 0.000007 10.027162 0.666469",
+                      11.406556, 0.287076, "1.326422E+5", 696.537679)}
+    media = 5.01e-7
+    for cl, (moles, n_gas, n_si, lam_cl, lam_h) in MAE.items():
+        a = si.S29_A[cl]
+        for sp, ref in zip(si.GAS, moles.split()):
+            check(f"S29 {cl} 1:10: n_{sp}", a["n"][sp], float(ref), atol=media)
+        check(f"S29 {cl} 1:10: n gas", a["n_gas"], n_gas, atol=media)
+        check(f"S29 {cl} 1:10: n Si(s)", a["n_Si"], n_si, atol=media)
+        _check_ref(f"S29 {cl} 1:10: λ_Cl (J/mol)", a["lam"]["Cl"], lam_cl)
+        check(f"S29 {cl} 1:10: λ_H (J/mol)", a["lam"]["H"], lam_h, atol=media)
+        check(f"S29 {cl} 1:10: λ_Si = 0 con sólido (J/mol)", a["lam"]["Si"], 0, atol=1e-6)
+    # b) D_s = λ_Si del gas solo (SiCl4) y su signo
+    _check_ref("S29 SiCl4 R = 1: D_s = λ_Si gas solo (J/mol)", si.S29_DS[1], "1.56E+04")
+    _check_ref("S29 SiCl4 R = 10: D_s = λ_Si gas solo (J/mol)", si.S29_DS[10], "-1.61E+03")
+    igual("S29: D_s > 0 con R = 1 (no se forma) y D_s < 0 con R = 10 (sí)",
+          [si.S29_DS[1] > 0, si.S29_DS[10] < 0], [True, True])
+    igual("S29: misma decisión que la prueba de fase de la sección 1",
+          ["Si(s)" in si.RESULTADOS[("SiCl4", R)].n_cond for R in (1, 10)], [False, True])
+    # c) presiones parciales del gas solo con R = 1
+    _check_ref("S29 SiCl4 R = 1: p_SiCl4 (bar)", si.S29_P["SiCl4"]["p"], "0.40240")
+    check("S29 SiCl4 R = 1: ΔfG + λ_Si + 4·λ_Cl (J/mol)", si.S29_P["SiCl4"]["suma"],
+          9838.744, atol=5.01e-4)
+    check("S29 SiCl4 R = 1: Σ p_i = P (bar)", sum(d["p"] for d in si.S29_P.values()),
+          si.P, atol=1e-9)
+    check("S29 SiCl4 R = 1: máx |p_i − y_i·P| (bar)",
+          max(abs(d["p"] - si.GAS_SOLO[1].y[sp] * si.P) for sp, d in si.S29_P.items()),
+          0, atol=1e-9)
+    # Ejercicio 3 de S29, caso A (1 Fe2O3 + 10 H2, supuesto Fe + FeO): notas de clase,
+    # redondeadas -> media unidad de la última cifra dada
+    fe = cargar_ejercicio("s29_ej3_hematita_lagrange")
+    a = fe.SUP["A"]
+    check("S29 hematita A: λ_Fe = 0 (J/mol)", a["lam"]["Fe"], 0, atol=1e-6)
+    check("S29 hematita A: λ_O (J/mol)", a["lam"]["O"], 206955, atol=1e-6)
+    check("S29 hematita A: λ_H ≈ 680 J/mol", a["lam"]["H"], 680, atol=0.5)
+    check("S29 hematita A: y_H2O ≈ 0.15", a["y"]["H2O"], 0.15, atol=0.005)
+    check("S29 hematita A: y_H2 ≈ 0.85", a["y"]["H2"], 0.85, atol=0.005)
+    check("S29 hematita A: n_FeO ≈ 1.5 mol", a["n_s"]["FeO(s)"], 1.5, atol=0.05)
+    check("S29 hematita A: n_Fe ≈ 0.5 mol", a["n_s"]["Fe(s)"], 0.5, atol=0.05)
+    check("S29 hematita A: M ≈ 25 %", a["M"], 25, atol=0.5)
+    check("S29 hematita A: D_s hematita (J/mol)", a["D"]["Fe2O3(s)"], 58999, atol=0.5)
+    check("S29 hematita A: D_s magnetita (J/mol)", a["D"]["Fe3O4(s)"], 35218, atol=0.5)
+    igual("S29 hematita A: el supuesto Fe + FeO es el conjunto real",
+          fe.REAL["A"]["solidos"], ["Fe(s)", "FeO(s)"])
+    m = fe.MIN_G["A"]
+    igual("S29 hematita A: min G directa, mismos sólidos", m["presentes"], ["Fe(s)", "FeO(s)"])
+    n_lag = {**fe.REAL["A"]["n"], **fe.REAL["A"]["n_s"]}
+    check("S29 hematita A: min G directa vs Lagrange, máx |Δn| (mol)",
+          max(abs(m["n"][sp] - n_lag[sp]) for sp in n_lag), 0, atol=1e-6)
+
+
 if __name__ == "__main__":
     for f in (caso_a, caso_b, caso_c, caso_d, caso_e, caso_f, caso_g,
               caso_h, caso_i, caso_j, caso_k, caso_l, caso_m, caso_n, caso_o,
               caso_p, caso_q, caso_r, caso_s, caso_t, caso_u,
-              caso_v, caso_w, caso_x):
+              caso_v, caso_w, caso_x, caso_y):
         f()
     print(f"\n{'=' * 72}")
     if FALLAS:

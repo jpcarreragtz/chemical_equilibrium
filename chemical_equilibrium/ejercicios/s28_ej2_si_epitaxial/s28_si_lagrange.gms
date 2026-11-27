@@ -11,6 +11,8 @@ $title Si epitaxial por Lagrange con prueba de fase - Sesion 28 (1300 K, 1 bar)
 *   3) si Delta_Si < 0, CNS con Si(s): su condicion gSi/RT + lambda_Si/RT = 0 y
 *      n_Si en el balance de Si; si n_Si sale negativo, se queda el gas solo.
 *   4) R minimo: CNS con R como variable y Delta_Si del gas solo = 0.
+*   5) S29: comparacion con la diapositiva Resultados de la Sesion 29 (1:10, D_s y
+*      presiones parciales del gas solo), con los puntos ya resueltos: sin solves nuevos.
 * Variable: ln(n_i) del gas, sin limite inferior en 0; n_Si libre.
 * Salida: el .lst solo trae los display finales; la tabla de resultados sale en la
 * terminal y en s28_si_lagrange_resultados.txt. IPOPT no escribe en la terminal.
@@ -49,6 +51,7 @@ Parameters  n0(i), b(e), gRT(i), lnn_gas(i), lam_gas(e), lnNt_gas,
             delta(cl,r)  'prueba de fase con el gas solo'
             yR(cl,r,i)   'fraccion mol del gas'
             lamR(cl,r,e) 'lambda entre RT final'
+            nTR(cl,r)    'moles totales del gas (final)'
             estado(cl,r,*) 'model status: NLP, CNS gas, CNS con Si(s)'
             hecho(cl,r,sv) '1 si ese solve se corrio'
             bien(cl,r,sv)  '1 si salio bien (NLP: model status 1 o 2; CNS: 15 a 17)'
@@ -126,6 +129,7 @@ loop((cl,r),
    );
    yR(cl,r,i)   = exp(lnn.l(i) - lnNt.l);
    lamR(cl,r,e) = lam.l(e);
+   nTR(cl,r)    = exp(lnNt.l);
 );
 
 *  4) R minimo: donde Delta_Si del gas solo cambia de signo entre dos R seguidos,
@@ -142,6 +146,39 @@ loop((cl,r)$(ord(r) < card(r) and delta(cl,r)*delta(cl,r+1) < 0),
 
 option nSi:5:1:1, delta:4:1:1, Rmin:4;
 display nSi, delta, Rmin, estado;
+
+* ---------------------------------------------------------------------------------
+* S29: comparacion con la maestra (diapositiva Resultados de la Sesion 29).
+* Sus valores van tal cual, solo para la columna de comparacion.
+Set r29(r) 'R de la prueba D_s de la maestra (SiCl4)' / 1, 10 / ;
+Parameters
+   maeN(cl,i) 'moles de la maestra con clorosilano:H2 = 1:10' /
+      SiCl4.SiCl2  0.144599, SiCl4.SiCl4  0.506008, SiCl4.SiCl3H  0.307098, SiCl4.SiCl2H2  0.026287,
+      SiCl4.SiClH3 0.000632, SiCl4.SiH4   0.000006, SiCl4.H2      9.463068, SiCl4.HCl      0.712267,
+      SiCl3H.SiCl2  0.119480, SiCl3H.SiCl4 0.338005, SiCl3H.SiCl3H 0.232301, SiCl3H.SiCl2H2 0.022518,
+      SiCl3H.SiClH3 0.000614, SiCl3H.SiH4  0.000007, SiCl3H.H2    10.027162, SiCl3H.HCl     0.666469 /
+   maeGas(cl) 'moles de gas de la maestra'   / SiCl4 11.159967, SiCl3H 11.406556 /
+   maeSi(cl)  'n de Si(s) de la maestra'     / SiCl4 0.015368,  SiCl3H 0.287076 /
+   maeLCl(cl) 'lambda_Cl de la maestra, J por mol' / SiCl4 1.314929E+5, SiCl3H 1.326422E+5 /
+   maeLH(cl)  'lambda_H de la maestra, J por mol'  / SiCl4 891.332515,  SiCl3H 696.537679 /
+   maeDs(r)   'D_s de la maestra (SiCl4), J por mol' / 1 1.56E+4, 10 -1.61E+3 /
+   n29(cl,i)  'moles del gas con 1:10'
+   lam29(cl,e) 'lambda final con 1:10, J por mol'
+   Ds29(r)    'D_s = dGf de Si(s) + lambda_Si del gas solo (SiCl4), J por mol'
+   lamG1(e)   'lambda del gas solo, SiCl4 con R = 1, J por mol'
+   sumL29(i)  'suma de a_ij por lambda_j, J por mol'
+   p29(i)     'presion parcial del gas solo, bar'
+   yP29(i)    'y_i por P del gas solo, bar' ;
+Scalars  RT 'J por mol', maeP 'p de SiCl4 de la maestra, bar' / 0.40240 /,
+         maeSuma 'dGf + lambda_Si + 4 lambda_Cl de la maestra, J por mol' / 9838.744 / ;
+RT = Rgas*Tk;
+n29(cl,i)   = yR(cl,'10',i)*nTR(cl,'10');
+lam29(cl,e) = lamR(cl,'10',e)*RT;
+Ds29(r29)   = (gSi + lamG('SiCl4',r29,'Si'))*RT;
+lamG1(e)    = lamG('SiCl4','1',e)*RT;
+sumL29(i)   = sum(e, A(e,i)*lamG1(e));
+p29(i)      = P0*exp(-(dGf(i) + sumL29(i))/RT);
+yP29(i)     = exp(lnnG('SiCl4','1',i) - lnNtG('SiCl4','1'))*P;
 
 $ifThen set salida
 file fcsv / '%salida%' /;
@@ -196,6 +233,58 @@ loop(cl,
       put 'Desde ' cl.tl:0 ', Δ_Si > 0 en todo el intervalo: no hay depósito.' /;
    );
 );
+* S29: mismos titulos que la seccion 4 de s28_si_epitaxial_lagrange.py
+frep.nz = 0;
+put / '====================================================================================' /
+      '4. S29: comparación con la maestra (diapositiva Resultados)   [GAMS, IPOPT]' /
+      '====================================================================================' /
+      'λ en J/mol: λ = (λ/RT)·R·T, con R = ' Rgas:0:3 ' J/(mol·K) y T = ' Tk:0:0
+      ' K (RT = ' RT:0:1 ' J/mol).' /;
+loop(cl,
+   put / 'a) ' cl.tl:0 ':H2 = 1:10 a 1300 K y 1 bar, con Si(s)' /
+         'especie        n_i (mol)         y_i     % mol   maestra n_i      |Δn|' /;
+   loop(i,
+      put i.tl:<12 n29(cl,i):12:6 yR(cl,'10',i):12:6 (100*yR(cl,'10',i)):10:4 maeN(cl,i):14:6;
+      frep.nr = 2;  put abs(n29(cl,i) - maeN(cl,i)):10:1 /;  frep.nr = 1;
+   );
+   put 'gas total   ' nTR(cl,'10'):12:6 sum(i, yR(cl,'10',i)):12:6
+       (100*sum(i, yR(cl,'10',i))):10:4 maeGas(cl):14:6;
+   frep.nr = 2;  put abs(nTR(cl,'10') - maeGas(cl)):10:1 /;  frep.nr = 1;
+   put 'Si(s)       ' nSi(cl,'10'):12:6 '':22 maeSi(cl):14:6;
+   frep.nr = 2;  put abs(nSi(cl,'10') - maeSi(cl)):10:1 /;  frep.nr = 1;
+   put 'λ_Si (J/mol)  ' (0 + round(lam29(cl,'Si'), 6)):16:6 '   (con sólido, λ_Si = −ΔfG_Si(s) = 0)' /;
+   frep.nr = 2;
+   put 'λ_Cl (J/mol)  ' lam29(cl,'Cl'):16:6 '   maestra' maeLCl(cl):0:6 /;
+   frep.nr = 1;
+   put 'λ_H  (J/mol)  ' lam29(cl,'H'):16:6 '   maestra ' maeLH(cl):0:6 /;
+);
+put / 'b) D_s = ΔfG_Si(s) + λ_Si = λ_Si del gas solo, SiCl4 + R H2 (J/mol)' /
+      '    R    λ_Si/RT    D_s (J/mol)     maestra   decisión' /;
+loop(r29,
+   put r29.tl:>5 lamG('SiCl4',r29,'Si'):11:4;
+   frep.nr = 2;  put Ds29(r29):15:4 maeDs(r29):12:2;  frep.nr = 1;
+   if(Ds29(r29) > 0,  put '   D_s > 0: Si(s) no se forma' /;
+   else               put '   D_s < 0: Si(s) sí se forma' /;
+   );
+);
+put / 'c) Presiones parciales del gas solo, SiCl4:H2 = 1:1 (R = 1)' /
+      '   p_i = P°·exp[−(ΔfG_i + Σ a_ij·λ_j)/RT], con los λ del gas solo:' /
+      '   λ_Si = ' lamG1('Si'):0:3 ', λ_Cl = ' lamG1('Cl'):0:3 ', λ_H = ' lamG1('H'):0:3 ' J/mol' /
+      'especie          ΔfG_i    Σ a_ij·λ_j     ΔfG_i + Σ   p_i (bar)  y_i·P (bar)' /;
+loop(i,
+   put i.tl:<10 dGf(i):12:0 sumL29(i):14:3 (dGf(i) + sumL29(i)):14:3;
+   if(p29(i) >= 5e-7,   put p29(i):12:6;
+   else                 frep.nr = 2;  put p29(i):12:2;  frep.nr = 1;
+   );
+   if(yP29(i) >= 5e-7,  put yP29(i):13:6 /;
+   else                 frep.nr = 2;  put yP29(i):13:2 /;  frep.nr = 1;
+   );
+);
+put 'Σ p_i = ' sum(i, p29(i)):0:6 ' bar' /
+    'maestra: p_SiCl4 ≈ ' maeP:0:5 ' bar, con ΔfG + λ_Si + 4·λ_Cl = ' maeSuma:0:3 ' J/mol' /
+    'aquí:    p_SiCl4 = ' p29('SiCl4'):0:5 ' bar, con ΔfG + λ_Si + 4·λ_Cl = '
+    (dGf('SiCl4') + sumL29('SiCl4')):0:3 ' J/mol' /;
+
 put / 'Estado: ' nBien:0:0 ' de ' nTot:0:0 ' solves salieron bien.' /;
 loop((cl,r,sv)$(hecho(cl,r,sv) and not bien(cl,r,sv)),
    put '  No salió bien: ' sv.tl:0 ', ' cl.tl:0 ', R = ' r.tl:0 ' (model status ' estado(cl,r,sv):0:0 ')';
