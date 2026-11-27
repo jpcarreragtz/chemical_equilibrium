@@ -15,6 +15,11 @@ n_Si(s) difieren ~3e-5.
 
 Sección 4 (S29): comparación con la diapositiva "Resultados" de la Sesión 29, con
 1:10, D_s = λ_Si del gas solo y las presiones parciales del gas solo con R = 1.
+
+Al correrse como programa guarda el barrido de la sección 1 (los dos clorosilanos,
+todas las R) en salidas/resultados.db (core/resultados_db.py): caso
+"<clorosilano> R=<R>", variante "equilibrio", Si(s) como fase "solido" (n = 0 si
+no entra) e indicadores n_Si_s (mol) y Delta_Si_gas (Δ_Si del gas solo, sin unidades).
 """
 
 import contextlib
@@ -196,3 +201,17 @@ for sp in GAS:
 print(f"Σ p_i = {sum(d['p'] for d in S29_P.values()):.6f} bar")
 print(f"maestra: p_SiCl4 ≈ {MAESTRA_P_SICL4:.5f} bar, con ΔfG + λ_Si + 4·λ_Cl = {MAESTRA_SUMA_SICL4:.3f} J/mol")
 print(f"aquí:    p_SiCl4 = {S29_P['SiCl4']['p']:.5f} bar, con ΔfG + λ_Si + 4·λ_Cl = {S29_P['SiCl4']['suma']:.3f} J/mol")
+
+# %% Base de resultados (SQLite): solo al correrse como programa, no al importarse
+if __name__ == "__main__":
+    from core import resultados_db
+
+    EJERCICIO = pathlib.Path(__file__).stem
+    with resultados_db.reemplazar(EJERCICIO) as db:
+        for (cl, R), r in RESULTADOS.items():
+            db.guardar_gibbs(f"{cl} R={R:g}", r,
+                             {"n_Si_s": r.n_cond.get("Si(s)", 0.0),           # mol
+                              "Delta_Si_gas": r.delta_fase_gas["Si(s)"]},     # sin unidades
+                             variante="equilibrio")
+    print(f"\nBase de resultados: {len(RESULTADOS)} corridas de {EJERCICIO} guardadas en "
+          f"{resultados_db.RUTA_DB.relative_to(RAIZ)}")
