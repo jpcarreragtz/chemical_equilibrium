@@ -19,7 +19,8 @@ chemical_equilibrium/
 │   ├── convenciones.py          # ÚNICO lugar que decide cómo entra K_phi: "maestra" (default) | "rigurosa"
 │   ├── energia.py               # 2do parcial: balance de energía con reacción, HHV/LHV, T flama adiabática
 │   ├── exercise.py              # motor de plantilla: run_exercise(...)
-│   ├── gibbs.py                 # S25–S28: minimización de G sin reacciones ni valor inicial (RAND), restricciones extra (ASF), fases condensadas con prueba de fase, datos y validación
+│   ├── independencia.py         # S23–S24: reacciones independientes por el método matricial, con aritmética exacta (fractions.Fraction)
+│   ├── gibbs.py                 # S25–S29: minimización de G sin reacciones ni valor inicial (RAND), restricciones extra (ASF), fases condensadas con prueba de fase, datos y validación
 │   ├── resultados_db.py         # base de resultados SQLite: guarda las corridas de un ejercicio y corre consultas
 │   └── selfcheck.py             # 12 puntos de autovalidación (validate, sweep)
 ├── data/
@@ -39,12 +40,15 @@ chemical_equilibrium/
 ├── ejercicios/                  # un folder por ejercicio, con su .py y su .gms juntos
 │   ├── README.md                # ÍNDICE: folder, sesión, tema, método y resultado clave
 │   ├── RESUMEN_s26_s28.md       # resultados, respuestas, supuestos e inconsistencias de S26–S28
-│   └── sNN_ejN_tema/            # 14 folders, de s06_ej2_reformado_propano/ a s28_ej2_si_epitaxial/
+│   ├── sNN_ejN_tema/            # 14 de los 15 folders, de s06_ej2_reformado_propano/ a s28_ej2_si_epitaxial/
+│   └── Ej. Sesion 29/           # el folder 15 y la excepción: los tres ejercicios de S29 juntos (Ej1, Ej2 y Ej3)
+│       └── RESUMEN_s29.md       # resultados y respuestas de S29, y la comparación del Si epitaxial de S28 con la diapositiva
 ├── notebooks/                   # estudio (00_teoria) y versión-reporte (ej2_reporte); NO canónicos
 ├── examenes/
 │   ├── parcial1_otono2026/      # parcial1_p1/p2/p3.py (ejecutables)
 │   │   ├── entrega_parcial1/    # CONGELADA: evidencia entregada el 15/09/2026
 │   │   └── preliminares/        # versiones previas del mismo parcial (históricas)
+│   ├── parcial2_otono2026/examen/    # 2do parcial práctico (22/10/2026): 3 problemas (etilbenceno→estireno, combustible CH4/H2, oxidación de H2S), correr_examen.py y RESUMEN_examen.md
 │   ├── parcial2_otono2026/practica/  # 5 ejercicios adicionales del 2do parcial + GUIA_planteamientos.md
 │   ├── parcial2_otono2026/simulacro/ # simulacro: 1 problema por tipo, copias de las plantillas (correr_simulacro.py)
 │   └── primavera2026/           # o-cresol, n-butano→anhídrido maleico, pirólisis
@@ -164,7 +168,10 @@ python3 tests/tests.py     # o: cd tests && python3 tests.py
 
 Ambas formas funcionan (cada script ejecutable inserta la raíz del
 proyecto en `sys.path`). Exit 0 =
-todos los casos a–n PASS. `tests/main.py` corre la suite original (4/4).
+todos los casos a–z PASS. `tests/main.py` corre la suite original (4/4).
+
+Después de `caso_z` los casos siguen como `caso_aa`, `caso_ab`, …; se agregan al
+final de la tupla de `tests/tests.py` y los existentes no se renombran.
 
 ## Base de resultados (SQLite)
 

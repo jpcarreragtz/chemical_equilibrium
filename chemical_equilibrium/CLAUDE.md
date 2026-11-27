@@ -4,6 +4,8 @@
 
 Cada ejercicio nuevo va en su propio folder, `ejercicios/sNN_ejN_tema/`, con su `.py` (copiado de `plantilla/plantilla_ejercicio.py`) y su `.gms` (copiado de `plantilla/plantilla_gibbs.gms`) juntos. Al crearlo se agrega una fila al índice `ejercicios/README.md`: folder, sesión, tema, método y resultado clave, tomado de la salida real.
 
+`ejercicios/Ej. Sesion 29/` es la excepción, pedida por el usuario: guarda juntos los tres ejercicios de la sesión 29. Los nombres de archivo de los ejercicios anteriores se quedan como están aunque no coincidan con su folder (por ejemplo `s28_ej2_si_epitaxial/s28_si_epitaxial_lagrange.py`); no se renombran.
+
 Los scripts no usan `parents[N]` para llegar a la raíz. Buscan hacia arriba la carpeta que contiene `core/`, e `import core.entorno` va justo después:
 
     RAIZ = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "core").is_dir())
@@ -11,6 +13,8 @@ Los scripts no usan `parents[N]` para llegar a la raíz. Buscan hacia arriba la 
     import core.entorno  # noqa: F401
 
 `tests/tests.py` carga los ejercicios por nombre de archivo con `cargar_ejercicio`, que los busca en `ejercicios/*/`. Los archivos que genera GAMS quedan dentro del folder del ejercicio y no se versionan.
+
+Casos de `tests/tests.py`: después de `caso_z` siguen `caso_aa`, `caso_ab`, … (como las columnas de una hoja de cálculo); los existentes no se renombran. Se corren en el orden de la tupla del bloque `__main__`, no en orden alfabético: un caso nuevo va al final de esa tupla, con su línea en el docstring y su `head("aa) ...")`.
 
 ## Reacciones independientes: elección de especies componentes
 
