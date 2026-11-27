@@ -15,6 +15,10 @@ data/criticas_b1.json), y entra en G como ln(y_i·φ_i·P/P°), igual que en S27
 
 Por caso: moles y fracción mol de las 6 especies, φ_i (con Tr, Pr, B0, B1 y la
 validez Vr ≥ 2), conversión de CH4, mol de H2 por mol de CH4 alimentado y H2/CO.
+
+Al correrse como programa guarda los 12 escenarios en salidas/resultados.db
+(core/resultados_db.py): caso "CO2=<mol> P=<bar>", variante "phi_pitzer" o
+"phi_1", e indicadores X_CH4, H2_CH4 y H2_CO (los tres sin unidades).
 """
 
 import contextlib
@@ -128,3 +132,15 @@ print(f"El punto 7 (a_C) es n/a: {NOTA_CARBONO}.")
 for (co2, P, con_phi), v in VALID.items():
     etiqueta = f"CO2 = {co2:g} mol, P = {P:g} bar, φ {'Pitzer' if con_phi else '= 1'}"
     print(f"  {etiqueta:<38}{v.n_pass} PASS {v.n_warn} WARN {v.n_fail} FAIL")
+
+# %% Base de resultados (SQLite): solo al correrse como programa, no al importarse
+if __name__ == "__main__":
+    from core import resultados_db
+
+    EJERCICIO = pathlib.Path(__file__).stem
+    with resultados_db.reemplazar(EJERCICIO) as db:
+        for (co2, P, con_phi), r in RES.items():
+            db.guardar_gibbs(f"CO2={co2:g} P={P:g}", r, IND[(co2, P, con_phi)],
+                             variante="phi_pitzer" if con_phi else "phi_1")
+    print(f"\nBase de resultados: {len(RES)} corridas de {EJERCICIO} guardadas en "
+          f"{resultados_db.RUTA_DB.relative_to(RAIZ)}")
