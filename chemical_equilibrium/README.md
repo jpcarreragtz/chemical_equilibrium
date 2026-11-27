@@ -20,6 +20,7 @@ chemical_equilibrium/
 │   ├── energia.py               # 2do parcial: balance de energía con reacción, HHV/LHV, T flama adiabática
 │   ├── exercise.py              # motor de plantilla: run_exercise(...)
 │   ├── gibbs.py                 # S25–S28: minimización de G sin reacciones ni valor inicial (RAND), restricciones extra (ASF), fases condensadas con prueba de fase, datos y validación
+│   ├── resultados_db.py         # base de resultados SQLite: guarda las corridas de un ejercicio y corre consultas
 │   └── selfcheck.py             # 12 puntos de autovalidación (validate, sweep)
 ├── data/
 │   ├── sva_tables.json          # Smith–Van Ness C.1/C.4, 42 especies verificadas
@@ -28,7 +29,7 @@ chemical_equilibrium/
 │   ├── ft_s27_maestra.json      # S27 Fischer–Tropsch: ΔG a 500 K y φ de la maestra (Sesión 27, diapositiva Datos)
 │   └── raw/                     # (fotos/pdf de tablas originales; fuera de git)
 ├── tests/
-│   ├── tests.py                 # casos a–x con respuesta conocida (exit 0 = PASS)
+│   ├── tests.py                 # casos a–z con respuesta conocida (exit 0 = PASS)
 │   └── main.py                  # suite original de 4 casos del curso
 ├── plantilla/
 │   ├── plantilla_ejercicio.py   # copia esto para cada ejercicio nuevo (equilibrio; fugacidad="lewis" opcional)
@@ -47,7 +48,13 @@ chemical_equilibrium/
 │   ├── parcial2_otono2026/practica/  # 5 ejercicios adicionales del 2do parcial + GUIA_planteamientos.md
 │   ├── parcial2_otono2026/simulacro/ # simulacro: 1 problema por tipo, copias de las plantillas (correr_simulacro.py)
 │   └── primavera2026/           # o-cresol, n-butano→anhídrido maleico, pirólisis
-└── salidas/                     # CSV/PNG regenerables (default de run_exercise)
+├── sql/                         # base de resultados SQLite: esquema, consultas y práctica
+│   ├── esquema.sql              # las 6 tablas, con las unidades de cada columna
+│   ├── correr_consulta.py       # corre un .sql contra la base e imprime una tabla
+│   ├── consultas/               # 11 consultas resueltas, numeradas, cada una con su concepto de SQL
+│   ├── practica.md              # 8 preguntas para escribir la consulta
+│   └── practica_soluciones.md   # sus respuestas, con la salida real
+└── salidas/                     # CSV/PNG regenerables (default de run_exercise) y resultados.db; fuera de git
 ```
 
 ## Cómo hacer un ejercicio nuevo
@@ -158,6 +165,66 @@ python3 tests/tests.py     # o: cd tests && python3 tests.py
 Ambas formas funcionan (cada script ejecutable inserta la raíz del
 proyecto en `sys.path`). Exit 0 =
 todos los casos a–n PASS. `tests/main.py` corre la suite original (4/4).
+
+## Base de resultados (SQLite)
+
+Seis ejercicios guardan sus resultados en una base SQLite, `salidas/resultados.db`,
+para compararlos con consultas SQL: por ejemplo, un indicador contra la composición
+de la alimentación. La base no está en git; se crea sola y se regenera corriendo
+los ejercicios.
+
+| pieza | qué es |
+|---|---|
+| [sql/esquema.sql](sql/esquema.sql) | Las 6 tablas (`corridas`, `alimentacion`, `resultados`, `multiplicadores`, `indicadores`, `composicion`), con las unidades de cada columna |
+| [core/resultados_db.py](core/resultados_db.py) | El helper: abre la base, guarda las corridas de un ejercicio en una sola transacción y corre consultas. Solo usa `sqlite3`, de la biblioteca estándar |
+| [sql/correr_consulta.py](sql/correr_consulta.py) | Corre un `.sql` contra la base e imprime cada resultado como tabla |
+| [sql/consultas/](sql/consultas/) | 11 consultas resueltas y numeradas; cada una dice arriba qué pregunta responde y qué concepto de SQL enseña |
+| [sql/practica.md](sql/practica.md) | 8 preguntas para escribir la consulta, de fácil a difícil; las respuestas están en [sql/practica_soluciones.md](sql/practica_soluciones.md) |
+
+**Llenar la base.** Un ejercicio escribe en ella solo cuando se corre como programa,
+nunca al importarse desde los tests, y lo avisa en su última línea:
+
+```bash
+python3 "ejercicios/Ej. Sesion 29/s29_ej2_reformado_co2_gibbs.py"
+# ...
+# Base de resultados: 12 corridas de s29_ej2_reformado_co2_gibbs guardadas en salidas/resultados.db
+```
+
+Volver a correrlo reemplaza sus filas; no las duplica. Guardan resultados
+`s26_ej1_reformado_gibbs_barrido`, `s26_ej3_h2s_o2_gibbs`, `s27_fischer_tropsch`,
+`s28_si_epitaxial_lagrange`, `s29_ej2_reformado_co2_gibbs` y
+`s29_ej3_hematita_lagrange`. Solo se cargan resultados de Python, no de GAMS.
+
+**Correr una consulta.**
+
+```bash
+python3 sql/correr_consulta.py                       # lista las consultas de sql/consultas/
+python3 sql/correr_consulta.py 03                    # corre sql/consultas/03_*.sql
+python3 sql/correr_consulta.py sql/mias/p1.sql       # cualquier .sql tuyo
+python3 sql/correr_consulta.py -c "SELECT * FROM corridas"
+```
+
+Opciones: `--sql` muestra también el texto de la consulta y `--decimales N` cambia
+los decimales (6 por omisión). Un archivo puede traer varias sentencias separadas
+por `;`.
+
+**Desde Python.**
+
+```python
+from core import resultados_db
+
+columnas, filas = resultados_db.consultar("SELECT caso, n_total_gas FROM corridas")
+filas[0]["caso"]            # cada fila se lee por nombre de columna
+
+# Al final de un ejercicio, para guardar sus corridas:
+if __name__ == "__main__":
+    with resultados_db.reemplazar(pathlib.Path(__file__).stem) as db:
+        db.guardar_gibbs(caso, res, indicadores, variante="phi_1")   # un ResultadoGibbs
+        # o db.guardar_corrida(caso, T_K=..., P_bar=..., ...)        # a mano
+```
+
+Si cambia `sql/esquema.sql`, borra `salidas/resultados.db` y vuelve a correr los
+ejercicios.
 
 ## Convención de K_phi (fugacidad en fase gas)
 

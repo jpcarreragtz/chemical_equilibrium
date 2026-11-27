@@ -66,3 +66,25 @@ GAMS: minimizar no basta para las trazas, porque casi no pesan en G y el solver 
 Salida de los `.gms` (regla para TODO `.gms`, nuevo o existente; la usan S25–S28): todo ejercicio nuevo en GAMS se arma copiando `plantilla/plantilla_gibbs.gms` y debe dar resultados limpios como los `.py`. Los `.gms` empiezan con `$offListing` y `$offSymXRef offSymList`, y usan `option limrow = 0, limcol = 0, solprint = silent` (con `off` se queda el resumen de cada solve). IPOPT se calla con `ipopt.opt` (`print_level 0`, `sb yes`, `print_eval_error no`), que el mismo `.gms` escribe con `$onEcho` y activa con `<modelo>.optfile = 1`. Al final escriben `<nombre>_resultados.txt` junto al `.gms`, en el folder del ejercicio, con `put` (títulos del `.py`, ceros explícitos y una línea de estado con los solves que salieron bien) y lo copian a la terminal con `execute 'cat ...'`. Ese bloque va dentro de `$ifThen "%system.incParent%" == ""`, para que la revisión automática de la extensión de VS Code, que incluye el archivo desde otro `.gms`, no lo escriba. `ipopt.opt`, los `.lst` y `*_resultados.txt` están en `.gitignore` para cualquier subfolder de `ejercicios/`. Las líneas `---` de GAMS por cada solve no se pueden quitar desde el `.gms`; solo con `lo=0`, y la extensión de VS Code siempre pasa `lo=3`. Antes de entregar un `.gms` nuevo se comprueba que el `.lst` no pase de unos cientos de líneas, que `<nombre>_resultados.txt` tenga la tabla con los mismos títulos que el `.py` y que la línea de estado diga cuántos solves salieron bien.
 
 Licencias: los `.gms` corren con la licencia Free Personal, vigente hasta el 30-nov-2027. Se usa IPOPT en NLP y CNS porque corre sin restricción; CONOPT y otros solvers comerciales corren ahí en modo demo. CONOPT sin modo demo requiere GAMSPy con la licencia Free Academic GAMSPy, que no ejecuta `.gms`.
+
+## Base de resultados (SQLite)
+
+Los resultados de Python se guardan en `salidas/resultados.db`. La `.db` no se versiona: se regenera corriendo los ejercicios. Sí se versionan `sql/esquema.sql`, `core/resultados_db.py` y `sql/consultas/`. GAMS no se carga.
+
+Qué se guarda por corrida: la fila de `corridas` (ejercicio = nombre del `.py` sin extensión, caso, solver, variante, T, P, moles de gas, factible), la alimentación (solo n0 > 0), el equilibrio (gas con n, y y φ; sólidos candidatos con n, 0 si no se forman), los λ por elemento (λ/RT y J/mol) y los indicadores del ejercicio. Todo número sale de la corrida real.
+
+Un ejercicio escribe en la base solo cuando se corre como programa, nunca al importarse (por ejemplo desde `tests/tests.py`). El bloque va al final del `.py`:
+
+    if __name__ == "__main__":
+        from core import resultados_db
+        with resultados_db.reemplazar(pathlib.Path(__file__).stem) as db:
+            db.guardar_gibbs(caso, res, indicadores, variante=...)   # ResultadoGibbs
+            # o db.guardar_corrida(caso, T_K=..., P_bar=..., ...)    # a mano
+
+`reemplazar` es una sola transacción: borra las corridas anteriores del ejercicio y escribe las nuevas. Volver a correrlo no duplica filas y un error deja la base como estaba. Un supuesto que no cumple n ≥ 0 va como otra variante con `factible=False`.
+
+Al agregar el bloque a un ejercicio se comprueba que la salida anterior quede idéntica (solo se agrega la línea final `Base de resultados: ...`), el número de filas por tabla y que cada valor leído de la base sea igual al del ejercicio. Los tests de la base (`caso_z`) usan una base temporal, nunca la real.
+
+Consultas: `python sql/correr_consulta.py <número o archivo.sql>`. Si cambia `sql/esquema.sql`, se borra la `.db` y se vuelven a correr los ejercicios.
+
+Límites: `fase` solo admite `gas` y `solido` (una fase líquida no entra), y `multiplicadores` es por elemento, así que los λ de restricciones extra (ASF en S27) no se guardan.
