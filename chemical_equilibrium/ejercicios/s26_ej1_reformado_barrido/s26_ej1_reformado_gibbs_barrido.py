@@ -7,6 +7,10 @@ Por cada T: minimización de G (core/gibbs.py), validación de 7 puntos,
 contraste con el Método A (solve_extents con las K de los mismos ΔG°f) y
 la prueba de fase del carbono, Δ_C = λ_C/RT (= −ln a_C): si fuera negativa,
 el grafito bajaría G y el resultado solo-gas no sería estable.
+
+Al correrse como programa guarda las 6 temperaturas en salidas/resultados.db
+(core/resultados_db.py): caso "T=<K>", variante "solo_gas" e indicador Delta_C
+(sin unidades).
 """
 
 import contextlib
@@ -128,3 +132,14 @@ if GUARDAR:
     fig.savefig(PNG_PATH, facecolor=fig.get_facecolor())
     titulo("5. Salidas")
     print(f"Gráfica: {PNG_PATH.relative_to(SALIDAS.parent)}")
+
+# %% Base de resultados (SQLite): solo al correrse como programa, no al importarse
+if __name__ == "__main__":
+    from core import resultados_db
+
+    EJERCICIO = pathlib.Path(__file__).stem
+    with resultados_db.reemplazar(EJERCICIO) as db:
+        for T, r in RESULTADOS.items():
+            db.guardar_gibbs(f"T={T:g}", r, {"Delta_C": DELTA_C[T]}, variante="solo_gas")
+    print(f"\nBase de resultados: {len(RESULTADOS)} corridas de {EJERCICIO} guardadas en "
+          f"{resultados_db.RUTA_DB.relative_to(RAIZ)}")

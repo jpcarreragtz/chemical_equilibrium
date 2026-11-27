@@ -13,6 +13,13 @@ restricciones lineales extra de A n = b (core.gibbs, `restricciones`).
 
 SUPUESTO: los Análisis 1 y 2 no dicen qué b usar; se toma H2/CO = 2
 (C=1, H=4, O=1) en B_BASE. Cámbialo ahí.
+
+Al correrse como programa guarda las 12 corridas en salidas/resultados.db
+(core/resultados_db.py): caso = la alimentación; variante "asf" o "sin_asf" más
+"_phi_maestra" o "_phi_1"; indicadores n_C5_C15 (mol) y pct_peso_C1,
+pct_peso_C2_C4, pct_peso_C5_C11 y pct_peso_C12_C15 (% en peso entre parafinas).
+Se guardan los λ de C, H y O; los 14 λ de las restricciones ASF no, porque la
+tabla multiplicadores es por elemento.
 """
 
 import contextlib
@@ -163,3 +170,19 @@ for clave, v in VALID.items():
     nombre, asf, con_phi = clave
     print(f"  {f'{nombre}, ASF {SI_NO[bool(asf)]}, φ {SI_NO[bool(con_phi)]}':<46}"
           f"{v.n_pass} PASS {v.n_warn} WARN {v.n_fail} FAIL")
+
+# %% Base de resultados (SQLite): solo al correrse como programa, no al importarse
+if __name__ == "__main__":
+    from core import resultados_db
+
+    EJERCICIO = pathlib.Path(__file__).stem
+    with resultados_db.reemplazar(EJERCICIO) as db:
+        for (nombre, asf, con_phi), r in RES.items():
+            indicadores = {"n_C5_C15": sum(r.n[sp] for sp in PARAFINAS if NCARB[sp] >= 5)}   # mol
+            indicadores.update({"pct_peso_" + g.replace("–", "_"): v                          # %
+                                for g, v in pct_peso(r.n).items()})
+            db.guardar_gibbs(nombre, r, indicadores,
+                             variante=("asf" if asf else "sin_asf")
+                             + ("_phi_maestra" if con_phi else "_phi_1"))
+    print(f"\nBase de resultados: {len(RES)} corridas de {EJERCICIO} guardadas en "
+          f"{resultados_db.RUTA_DB.relative_to(RAIZ)}")

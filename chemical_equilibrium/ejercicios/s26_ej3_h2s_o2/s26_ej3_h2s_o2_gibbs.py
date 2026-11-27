@@ -9,6 +9,12 @@ Especies (todas gas): H2S, O2, H2O, SO2, S2, H2. ΔG°f de JANAF a 500 y 700 K
 
 Aparte (no cambia la respuesta pedida): prueba de fase con azufre condensado.
 En JANAF el S(ref) (S-001) tiene ΔfG = 0, así que Δ_S = λ_S/RT.
+
+Al correrse como programa guarda los 6 casos en salidas/resultados.db
+(core/resultados_db.py), variante "solo_gas": el gas de los incisos a–c e
+indicadores S_como_S2, S_como_SO2 y H2S_sin_reaccionar (fracción del S
+alimentado, de 0 a 1) y Delta_S (sin unidades). El recálculo con S(ref) de la
+sección 5 no se guarda.
 """
 
 import contextlib
@@ -107,3 +113,17 @@ for caso, r in RESULTADOS.items():
                  f"y_S2 = {con.y['S2']:.3e}")
     print(f"  {caso:<20} Δ_S = {DELTA_S[caso]:+8.3f}"
           + ("  (condensado favorable)" if DELTA_S[caso] < 0 else "  (no se forma)") + extra)
+
+# %% Base de resultados (SQLite): solo al correrse como programa, no al importarse
+if __name__ == "__main__":
+    from core import resultados_db
+
+    EJERCICIO = pathlib.Path(__file__).stem
+    with resultados_db.reemplazar(EJERCICIO) as db:
+        for caso, r in RESULTADOS.items():
+            s2, so2, h2s = FRAC[caso]
+            db.guardar_gibbs(caso, r, {"S_como_S2": s2, "S_como_SO2": so2,
+                                       "H2S_sin_reaccionar": h2s, "Delta_S": DELTA_S[caso]},
+                             variante="solo_gas")
+    print(f"\nBase de resultados: {len(RESULTADOS)} corridas de {EJERCICIO} guardadas en "
+          f"{resultados_db.RUTA_DB.relative_to(RAIZ)}")
