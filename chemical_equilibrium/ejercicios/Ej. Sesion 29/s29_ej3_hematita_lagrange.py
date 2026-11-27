@@ -26,6 +26,13 @@ gaseosa y la alimentación trae un sólido. Se resuelve aquí, como se hizo a ma
      cumple n ≥ 0 y D ≥ 0 en todos los ausentes.
   5. Verificación independiente: minimización directa de G con los 4 sólidos
      como variables ≥ 0, balances de átomos y residuos de Lagrange.
+
+Al correrse como programa guarda en salidas/resultados.db (core/resultados_db.py)
+el equilibrio real de cada caso, variante "equilibrio": gas, los 4 sólidos
+(fase "solido", n = 0 si no está), λ de Fe, O y H, e indicadores M (%) y D_Fe,
+D_FeO, D_Fe3O4 y D_Fe2O3 (J/mol). El supuesto Fe + FeO, cuando no es factible
+(caso C), va como variante "supuesto_Fe_FeO" con factible = 0 y sin M. La
+columna phi queda en NULL: el gas es ideal y el ejercicio no calcula φ.
 """
 
 import itertools
@@ -334,3 +341,28 @@ for caso in CASOS:
     print(f"{caso:<6}{TEXTO_CASO[caso]:<28}{' + '.join(corto(x) for x in r['solidos']):<12}"
           f"{r['y']['H2']:>10.6f}{r['y']['H2O']:>10.6f}"
           + "".join(f"{r['n_s'][x]:>10.6f}" for x in SOLIDOS) + f"{r['M']:>9.3f}")
+
+# %% Base de resultados (SQLite): solo al correrse como programa, no al importarse
+if __name__ == "__main__":
+    from core import resultados_db
+
+    def guardar(db, caso: str, r: dict, variante: str) -> None:
+        indicadores = {"D_" + corto(s): r["D"][s] for s in SOLIDOS}     # J/mol
+        if r["factible"]:
+            indicadores["M"] = r["M"]                                   # %; sin n ≥ 0 no se define
+        db.guardar_corrida(caso, T_K=T, P_bar=P, n_total_gas=sum(r["n"].values()),
+                           alimentacion=CASOS[caso], n_gas=r["n"], y=r["y"],
+                           n_solidos=r["n_s"], lam_J_mol=r["lam"], indicadores=indicadores,
+                           variante=variante, factible=r["factible"])
+
+    EJERCICIO = pathlib.Path(__file__).stem
+    guardadas = 0
+    with resultados_db.reemplazar(EJERCICIO) as db:
+        for caso in CASOS:
+            guardar(db, caso, REAL[caso], "equilibrio")
+            guardadas += 1
+            if not SUP[caso]["factible"]:        # supuesto Fe + FeO descartado: otra variante
+                guardar(db, caso, SUP[caso], "supuesto_Fe_FeO")
+                guardadas += 1
+    print(f"\nBase de resultados: {guardadas} corridas de {EJERCICIO} guardadas en "
+          f"{resultados_db.RUTA_DB.relative_to(RAIZ)}")
