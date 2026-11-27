@@ -42,6 +42,9 @@ Casos:
   y) S29: Si epitaxial contra la diapositiva Resultados de la maestra (1:10 con
      Si(s), D_s = λ_Si del gas solo y p_SiCl4 con R = 1), y hematita + H2,
      caso A, contra las notas de clase (λ, y, moles, M y D_s)
+  z) Base de resultados SQLite (core/resultados_db.py) sobre una base temporal:
+     crear, guardar (ResultadoGibbs y a mano), leer de vuelta con diferencia 0,
+     correr dos veces sin duplicar filas y ROLLBACK si algo falla
 """
 
 from __future__ import annotations
@@ -1423,11 +1426,172 @@ def caso_y():
           max(abs(m["n"][sp] - n_lag[sp]) for sp in n_lag), 0, atol=1e-6)
 
 
+# ---------------------------------------------------------------- caso z
+def caso_z():
+    head("z) Base de resultados SQLite (core/resultados_db.py), sobre una base temporal")
+    import sqlite3
+    import tempfile
+    from core import resultados_db as rdb
+    from core.gibbs import cargar_dgf, minimizar_gibbs
+
+    def huella(ruta):                       # (fecha de modificación, tamaño) o None
+        return (ruta.stat().st_mtime_ns, ruta.stat().st_size) if ruta.exists() else None
+
+    real_antes = huella(rdb.RUTA_DB)
+    TABLAS = ["alimentacion", "composicion", "corridas", "indicadores",
+              "multiplicadores", "resultados"]
+
+    # Corrida 1, con ResultadoGibbs: CH4 + H2O 1:1 a 800 K (entra C(s)) y φ_CH4 ≠ 1
+    sp = ["CH4", "H2O", "CO", "CO2", "H2"]
+    dg, _ = cargar_dgf(sp + ["C(s)"], 800.0)
+    r = minimizar_gibbs(sp, dg, {"CH4": 1.0, "H2O": 1.0}, 800.0,
+                        condensadas=["C(s)"], phi={"CH4": 0.98})
+    ind = {"X_CH4": (r.n0["CH4"] - r.n["CH4"]) / r.n0["CH4"], "H2_CO": r.n["H2"] / r.n["CO"]}
+    # Corrida 2, a mano: el supuesto Fe + FeO del caso C de S29 Ej3, que no es
+    # factible (n_Fe < 0) y da los λ en J/mol
+    fe = cargar_ejercicio("s29_ej3_hematita_lagrange")
+    s = fe.SUP["C"]
+
+    def guardar(ruta):
+        with rdb.reemplazar("prueba_db", ruta=ruta) as db:
+            db.guardar_gibbs("1:1 800 K", r, ind, variante="phi_CH4_0.98")
+            db.guardar_corrida("C", T_K=fe.T, P_bar=fe.P, n_total_gas=sum(s["n"].values()),
+                               alimentacion=fe.CASOS["C"], n_gas=s["n"], y=s["y"],
+                               n_solidos=s["n_s"], lam_J_mol=s["lam"],
+                               indicadores={"M": s["M"]}, variante="supuesto_Fe_FeO",
+                               factible=s["factible"])
+
+    def conteo(ruta):
+        return {t: rdb.consultar(f"SELECT COUNT(*) FROM {t}", ruta=ruta)[1][0][0]
+                for t in TABLAS}
+
+    def leer(ruta, sql, *args):
+        return rdb.consultar(sql, args, ruta=ruta)[1]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = pathlib.Path(tmp) / "prueba.db"
+        # crear
+        con = rdb.abrir(ruta)
+        igual("abrir crea las 6 tablas de sql/esquema.sql",
+              [f[0] for f in con.execute("SELECT name FROM sqlite_master WHERE type = 'table' "
+                                         "ORDER BY name")], TABLAS)
+        igual("claves foráneas activas (PRAGMA foreign_keys)",
+              con.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+        con.close()
+        igual("base nueva: todas las tablas vacías", conteo(ruta), {t: 0 for t in TABLAS})
+
+        # guardar: otro ejercicio primero, para ver que reemplazar no lo toca
+        with rdb.reemplazar("otro_ejercicio", ruta=ruta) as db:
+            db.guardar_gibbs("1:1 800 K", r)
+        guardar(ruta)
+        # 3 corridas; alimentación 2 + 2 + 3; resultados (5 gas + 1 sólido)·2 + 2 gas + 4 sólidos;
+        # λ de 3 elementos por corrida; indicadores 0 + 2 + 1; composición: CH4, H2O, CO, CO2
+        # y FeO(s), Fe3O4(s), Fe2O3(s) con 2 elementos, H2, C(s) y Fe(s) con 1
+        esperado = {"alimentacion": 7, "composicion": 17, "corridas": 3, "indicadores": 3,
+                    "multiplicadores": 9, "resultados": 18}
+        primera = conteo(ruta)
+        igual("filas por tabla después de guardar", primera, esperado)
+
+        # leer de vuelta: diferencia 0 contra lo guardado
+        cid = leer(ruta, "SELECT corrida_id FROM corridas WHERE ejercicio = 'prueba_db' "
+                         "AND caso = '1:1 800 K'")[0]["corrida_id"]
+        gas = leer(ruta, "SELECT especie, n, y, phi FROM resultados WHERE corrida_id = ? "
+                         "AND fase = 'gas'", cid)
+        igual("ResultadoGibbs: especies del gas leídas", sorted(f["especie"] for f in gas), sorted(sp))
+        for col, ref in (("n", r.n), ("y", r.y), ("phi", r.phi)):
+            check(f"ResultadoGibbs: máx |{col} leído − {col} guardado|",
+                  max(abs(f[col] - ref[f["especie"]]) for f in gas), 0, atol=0)
+        sol = leer(ruta, "SELECT especie, n, y, phi FROM resultados WHERE corrida_id = ? "
+                         "AND fase = 'solido'", cid)
+        igual("ResultadoGibbs: sólido leído (especie, n, y, phi)", [tuple(f) for f in sol],
+              [("C(s)", r.n_cond["C(s)"], None, None)])
+        igual("ResultadoGibbs: alimentación leída (solo n0 > 0)",
+              {f["especie"]: f["n0"] for f in leer(
+                  ruta, "SELECT especie, n0 FROM alimentacion WHERE corrida_id = ?", cid)},
+              {"CH4": 1.0, "H2O": 1.0})
+        lam = leer(ruta, "SELECT elemento, lambda_RT, lambda_J_mol FROM multiplicadores "
+                         "WHERE corrida_id = ?", cid)
+        igual("ResultadoGibbs: elementos con multiplicador", sorted(f["elemento"] for f in lam),
+              sorted(r.lam_RT))
+        check("ResultadoGibbs: máx |λ/RT leído − guardado|",
+              max(abs(f["lambda_RT"] - r.lam_RT[f["elemento"]]) for f in lam), 0, atol=0)
+        check("ResultadoGibbs: máx |λ (J/mol) leído − (λ/RT)·R_J·T|",
+              max(abs(f["lambda_J_mol"] - r.lam_RT[f["elemento"]] * (R_J * r.T)) for f in lam),
+              0, atol=0)
+        igual("ResultadoGibbs: indicadores leídos = guardados",
+              {f["nombre"]: f["valor"] for f in leer(
+                  ruta, "SELECT nombre, valor FROM indicadores WHERE corrida_id = ?", cid)}, ind)
+        columnas, filas = rdb.consultar(
+            "SELECT variante, T_K, P_bar, n_total_gas, factible FROM corridas "
+            "WHERE corrida_id = ?", (cid,), ruta=ruta)
+        igual("consultar devuelve los nombres de columna", columnas,
+              ["variante", "T_K", "P_bar", "n_total_gas", "factible"])
+        igual("ResultadoGibbs: fila de corridas", tuple(filas[0]),
+              ("phi_CH4_0.98", r.T, r.P, r.n_total, 1))
+
+        mano = leer(ruta, "SELECT corrida_id, factible, n_total_gas FROM corridas "
+                          "WHERE ejercicio = 'prueba_db' AND caso = 'C'")[0]
+        igual("a mano: factible = 0 y n total de gas", (mano["factible"], mano["n_total_gas"]),
+              (0, sum(s["n"].values())))
+        n_ref = {**s["n"], **s["n_s"]}
+        res = leer(ruta, "SELECT especie, fase, n, y FROM resultados WHERE corrida_id = ?",
+                   mano["corrida_id"])
+        igual("a mano: 2 especies de gas y 4 sólidos",
+              sorted((f["especie"], f["fase"]) for f in res),
+              sorted([(x, "gas") for x in fe.GAS] + [(x, "solido") for x in fe.SOLIDOS]))
+        check("a mano: máx |n leído − n guardado| (con n_Fe < 0)",
+              max(abs(f["n"] - n_ref[f["especie"]]) for f in res), 0, atol=0)
+        igual("a mano: n_Fe(s) leído es negativo",
+              [f["n"] < 0 for f in res if f["especie"] == "Fe(s)"], [True])
+        check("a mano: máx |y leído − y guardado|",
+              max(abs(f["y"] - s["y"][f["especie"]]) for f in res if f["fase"] == "gas"), 0, atol=0)
+        lam = leer(ruta, "SELECT elemento, lambda_RT, lambda_J_mol FROM multiplicadores "
+                         "WHERE corrida_id = ?", mano["corrida_id"])
+        check("a mano: máx |λ (J/mol) leído − guardado|",
+              max(abs(f["lambda_J_mol"] - s["lam"][f["elemento"]]) for f in lam), 0, atol=0)
+        check("a mano: máx |λ/RT leído − λ/(R_J·T)|",
+              max(abs(f["lambda_RT"] - s["lam"][f["elemento"]] / (R_J * fe.T)) for f in lam),
+              0, atol=0)
+        igual("composición de Fe3O4(s) = parse_formula('Fe3O4')",
+              {f["elemento"]: f["atomos"] for f in leer(
+                  ruta, "SELECT elemento, atomos FROM composicion WHERE especie = 'Fe3O4(s)'")},
+              parse_formula("Fe3O4"))
+        igual("ninguna especie guardada se queda sin composición",
+              leer(ruta, "SELECT especie FROM resultados WHERE especie NOT IN "
+                         "(SELECT especie FROM composicion) UNION SELECT especie FROM "
+                         "alimentacion WHERE especie NOT IN (SELECT especie FROM composicion)"), [])
+
+        # correr dos veces: mismas filas, sin duplicados, y el otro ejercicio sigue ahí
+        guardar(ruta)
+        igual("segunda corrida: mismas filas por tabla (sin duplicados)", conteo(ruta), primera)
+        igual("segunda corrida: corridas por ejercicio",
+              [tuple(f) for f in leer(ruta, "SELECT ejercicio, COUNT(*) FROM corridas "
+                                            "GROUP BY ejercicio ORDER BY ejercicio")],
+              [("otro_ejercicio", 1), ("prueba_db", 2)])
+
+        # una sola transacción: si algo falla a la mitad, la base queda como estaba
+        antes = [tuple(f) for f in leer(ruta, "SELECT * FROM resultados ORDER BY corrida_id, especie")]
+        try:
+            with rdb.reemplazar("prueba_db", ruta=ruta) as db:
+                db.guardar_gibbs("1:1 800 K", r)
+                db.guardar_gibbs("1:1 800 K", r)          # misma corrida: UNIQUE la rechaza
+            rechazo = "no falló"
+        except sqlite3.IntegrityError:
+            rechazo = "IntegrityError"
+        igual("corrida repetida dentro de la transacción", rechazo, "IntegrityError")
+        igual("tras el error (ROLLBACK): mismas filas por tabla", conteo(ruta), primera)
+        igual("tras el error (ROLLBACK): resultados idénticos",
+              [tuple(f) for f in leer(ruta, "SELECT * FROM resultados ORDER BY corrida_id, especie")]
+              == antes, True)
+
+    igual("la base real (salidas/resultados.db) no se tocó", huella(rdb.RUTA_DB), real_antes)
+
+
 if __name__ == "__main__":
     for f in (caso_a, caso_b, caso_c, caso_d, caso_e, caso_f, caso_g,
               caso_h, caso_i, caso_j, caso_k, caso_l, caso_m, caso_n, caso_o,
               caso_p, caso_q, caso_r, caso_s, caso_t, caso_u,
-              caso_v, caso_w, caso_x, caso_y):
+              caso_v, caso_w, caso_x, caso_y, caso_z):
         f()
     print(f"\n{'=' * 72}")
     if FALLAS:
