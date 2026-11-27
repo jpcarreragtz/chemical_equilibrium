@@ -29,6 +29,12 @@ chemical_equilibrium/salidas/
 chemical_equilibrium/examenes/*/resultados_P*.csv
 chemical_equilibrium/examenes/*/grafica_P*.png
 
+# Base de resultados SQLite: la escriben los ejercicios al correrse como programa.
+# salidas/ ya está ignorada arriba; estas líneas la dejan ignorada aunque esa regla
+# cambie. Sí se versionan sql/esquema.sql, core/resultados_db.py y sql/consultas/.
+chemical_equilibrium/salidas/*.db
+chemical_equilibrium/salidas/*.db-journal
+
 # GAMS: listados y bases de datos regenerables (en cualquier carpeta)
 *.lst
 *.gdx
