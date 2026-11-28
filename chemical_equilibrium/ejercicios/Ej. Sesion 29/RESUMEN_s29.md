@@ -267,7 +267,7 @@ N2             0   JANAF N-023
 
 1. Coeficientes de fugacidad φ_i de especie pura (Pitzer) a 1000 K
 ------------------------------------------------------------------
-SUPUESTO (pendiente de confirmar con la maestra): solución ideal de gases (Lewis-Randall): φ_i de la especie pura a (T, P) por Pitzer, dentro de ln(y_i·φ_i·P/P°).
+Confirmado por la maestra (24-nov-2026): solución ideal de gases (Lewis-Randall): φ_i de la especie pura a (T, P) por Pitzer, dentro de ln(y_i·φ_i·P/P°).
 ln φ = (Pr/Tr)·(B0 + ω·B1), B0 = 0.083 − 0.422/Tr^1.6, B1 = 0.139 − 0.172/Tr^4.2;
 Z = 1 + (B0 + ω·B1)·Pr/Tr, Vr = Z·Tr/Pr; la correlación es válida si Vr ≥ 2.
 
@@ -694,25 +694,29 @@ y el `.txt` de cada tabla), a 1000 K, y cotejados contra −R·T·ln(10)·log Kf
 
 Son los mismos valores que tú consultaste.
 
+## Confirmado por la maestra
+
+- **Ejercicio 2, coeficientes de fugacidad (24-nov-2026).** φ se calcula con la ecuación
+  virial: la generalizada de Pitzer por especie pura (B0 y B1), como en el 2do parcial, y
+  entra en la función de Gibbs como ln(y_i·φ_i·P/P°). Está en la variable `MODELO_PHI` del
+  `.py`, en el encabezado del `.gms` y en la salida de los dos.
+
+  El H2 usa las constantes críticas de la Tabla B.1 tal cual. A 1 bar el efecto de φ es de
+  la quinta cifra; a 100 bar baja la conversión de CH4 entre 0.002 y 0.003.
+
 ## Supuestos
 
-1. **Ejercicio 2, coeficientes de fugacidad (pendiente de confirmar con la maestra).**
-   Solución ideal de gases (Lewis-Randall): φ_i de la especie pura a (T, P) con
-   `core.nonideal.phi_pitzer` y `data/criticas_b1.json`, dentro de ln(y_i·φ_i·P/P°), como en
-   S27. Está en la variable `SUPUESTO_PHI` del `.py`, en el encabezado del `.gms` y en la
-   salida de los dos. El H2 usa las constantes críticas de la Tabla B.1 tal cual. A 1 bar el
-   efecto de φ es de la quinta cifra; a 100 bar baja la conversión de CH4 entre 0.002 y 0.003.
-2. **Ejercicio 2, carbono.** No se evalúa C(s): el enunciado considera solo las 6 especies y
+1. **Ejercicio 2, carbono.** No se evalúa C(s): el enunciado considera solo las 6 especies y
    una fase gaseosa (punto 7 de `validar_gibbs` como n/a).
-3. **Ejercicio 3, FeO.** Se usa FeO(cr), tabla Fe-018, como en clase; no la wustita
+2. **Ejercicio 3, FeO.** Se usa FeO(cr), tabla Fe-018, como en clase; no la wustita
    Fe0.947O (Fe-001).
-4. **Ejercicio 3, GAMS.** Después del NLP se agregó un CNS con las ecuaciones de Lagrange del
+3. **Ejercicio 3, GAMS.** Después del NLP se agregó un CNS con las ecuaciones de Lagrange del
    conjunto que encuentra el NLP. No lo pediste; sigue la regla de CLAUDE.md (NLP y después
    CNS), porque IPOPT deja los sólidos ausentes en unos −1e-10 mol en vez de 0.
-5. **Ejercicio 3, búsqueda.** La tabla de los 10 conjuntos de 1 y 2 sólidos se imprime en los
+4. **Ejercicio 3, búsqueda.** La tabla de los 10 conjuntos de 1 y 2 sólidos se imprime en los
    tres casos, también en A y B, donde el supuesto sí es factible: ahí confirma que Fe + FeO
    es el único conjunto que cumple.
-6. **Parte 0, GAMS.** La sección nueva va antes de la línea de estado, para que esa línea
+5. **Parte 0, GAMS.** La sección nueva va antes de la línea de estado, para que esa línea
    siga siendo la última del reporte.
 
 ## Lo que no se pudo verificar
@@ -724,7 +728,6 @@ Son los mismos valores que tú consultaste.
 - **Ejercicios 1 y 2, y casos B y C del Ejercicio 3: no hay respuesta de referencia.** Se
   comprobaron por consistencia interna: Aᵀν = 0 y rangos exactos (Ej. 1); `validar_gibbs` y
   la coincidencia Python–GAMS (Ej. 2); minimización directa de G y GAMS (Ej. 3).
-- **El supuesto de φ del Ejercicio 2**, hasta que la maestra lo confirme.
 - **La corrida desde la extensión de GAMS de VS Code.** Los `.gms` se corrieron desde la
   terminal, con `lo=0` y con `lo=3`; no desde el botón de la extensión.
 - **Precisión de la verificación del Ejercicio 3.** SLSQP llega a |Δn| ≤ 9e-8 mol respecto

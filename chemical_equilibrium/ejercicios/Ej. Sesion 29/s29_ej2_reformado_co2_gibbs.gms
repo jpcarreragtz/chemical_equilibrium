@@ -9,7 +9,7 @@ $title Reformado de CH4 con H2O y CO2 por minimizacion de Gibbs - Sesion 29, Eje
 * Resultados: en la terminal y en s29_ej2_reformado_co2_gibbs_resultados.txt.
 * Sistema: una fase gaseosa con CH4, CO2, CO, H2O, H2 y N2 (inerte) a 1000 K.
 *   Alimentacion: 1 CH4, 1 H2O, 0.50 N2 y CO2 = 0.5, 1 y 2 mol; P = 1 y 100 bar (6 casos).
-* SUPUESTO (pendiente de confirmar con la maestra): solucion ideal de gases
+* Confirmado por la maestra (24-nov-2026): solucion ideal de gases
 *   (Lewis-Randall). phi_i es el de la especie pura a (T, P) por la virial generalizada
 *   de Pitzer, calculado aqui mismo, y entra en G como ln(y_i*phi_i*P/P0), igual que
 *   en S27. Cada caso se resuelve tambien con phi = 1 para comparar.
@@ -154,7 +154,7 @@ loop(i, put i.tl:<6 dGf(i):10:0 '   ' i.te(i) /);
 put / '====================================================================================================' /
       '1. Coeficientes de fugacidad φ_i de especie pura (Pitzer) a ' T:0:0 ' K' /
       '====================================================================================================' /
-      'SUPUESTO (pendiente de confirmar con la maestra): solución ideal de gases (Lewis-Randall): '
+      'Confirmado por la maestra (24-nov-2026): solución ideal de gases (Lewis-Randall): '
       'φ_i de la especie pura a (T, P) por Pitzer, dentro de ln(y_i·φ_i·P/P°).' /
       'ln φ = (Pr/Tr)·(B0 + ω·B1), B0 = 0.083 − 0.422/Tr^1.6, B1 = 0.139 − 0.172/Tr^4.2;' /
       'Z = 1 + (B0 + ω·B1)·Pr/Tr, Vr = Z·Tr/Pr; la correlación es válida si Vr ≥ 2.' /;

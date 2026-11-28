@@ -7,7 +7,7 @@ Presiones: 1 y 100 bar. Son 6 casos.
 Datos: ΔG°f(1000 K) de data/janaf_dgf.json (core.gibbs.cargar_dgf); N2 es la
 referencia (JANAF N-023, ΔfG = 0).
 
-SUPUESTO (pendiente de confirmar con la maestra), en SUPUESTO_PHI: solución
+Confirmado por la maestra (24-nov-2026), en MODELO_PHI: solución
 ideal de gases (Lewis-Randall). φ_i es el de la especie pura a (T, P), por la
 virial generalizada de Pitzer (core.nonideal.phi_pitzer, Tc/Pc/ω de
 data/criticas_b1.json), y entra en G como ln(y_i·φ_i·P/P°), igual que en S27
@@ -34,8 +34,8 @@ from core.gibbs import cargar_dgf, minimizar_gibbs, validar_gibbs
 from core.nonideal import cargar_criticas, phi_pitzer
 
 # ══════════════════════════ DATOS (edítalos aquí) ═════════════════════════
-SUPUESTO_PHI = ("solución ideal de gases (Lewis-Randall): φ_i de la especie pura a (T, P) por "
-                "Pitzer, dentro de ln(y_i·φ_i·P/P°)")       # pendiente de confirmar con la maestra
+MODELO_PHI = ("solución ideal de gases (Lewis-Randall): φ_i de la especie pura a (T, P) por "
+              "Pitzer, dentro de ln(y_i·φ_i·P/P°)")         # confirmado por la maestra (24-nov-2026)
 ESPECIES = ["CH4", "CO2", "CO", "H2O", "H2", "N2"]
 T = 1000.0                                           # K
 P0 = 1.0                                             # bar
@@ -87,7 +87,7 @@ for sp in ESPECIES:
     print(f"{sp:<6}{DGF[sp]:>10.0f}   {FUENTES[sp]}")
 
 titulo(f"1. Coeficientes de fugacidad φ_i de especie pura (Pitzer) a {T:g} K")
-print(f"SUPUESTO (pendiente de confirmar con la maestra): {SUPUESTO_PHI}.")
+print(f"Confirmado por la maestra (24-nov-2026): {MODELO_PHI}.")
 print("ln φ = (Pr/Tr)·(B0 + ω·B1), B0 = 0.083 − 0.422/Tr^1.6, B1 = 0.139 − 0.172/Tr^4.2;")
 print("Z = 1 + (B0 + ω·B1)·Pr/Tr, Vr = Z·Tr/Pr; la correlación es válida si Vr ≥ 2.")
 for P in PRESIONES:
