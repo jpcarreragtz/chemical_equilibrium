@@ -52,6 +52,7 @@ chemical_equilibrium/
 │   ├── parcial2_otono2026/practica/  # 5 ejercicios adicionales del 2do parcial + GUIA_planteamientos.md
 │   ├── parcial2_otono2026/simulacro/ # simulacro: 1 problema por tipo, copias de las plantillas (correr_simulacro.py)
 │   └── primavera2026/           # o-cresol, n-butano→anhídrido maleico, pirólisis
+├── proyecto/                    # proyecto final (Otoño 2026): equilibrio de metanol y DME, gas ideal y Peng–Robinson; autocontenido, ver proyecto/README.md
 ├── sql/                         # base de resultados SQLite: esquema, consultas y práctica
 │   ├── esquema.sql              # las 6 tablas, con las unidades de cada columna
 │   ├── correr_consulta.py       # corre un .sql contra la base e imprime una tabla

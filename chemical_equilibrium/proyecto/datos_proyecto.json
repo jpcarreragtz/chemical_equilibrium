@@ -1,0 +1,116 @@
+{
+  "_meta": {
+    "descripcion": "Datos del proyecto final de Equilibrio Químico (Otoño 2026): síntesis de metanol y DME. Todos los valores fueron leídos de su fuente el 2026-11-30; ninguno se llenó de memoria.",
+    "unidades": {
+      "dGf_kJ, dHf_kJ": "kJ/mol (como en JANAF)",
+      "Hf298, Gf298": "J/mol",
+      "Cp_R": "Cp/R = A + B*T + C*T^2 + D*T^-2 (T en K)",
+      "S, Cp de tablas": "J/(mol K)",
+      "Tc": "K",
+      "Pc": "bar"
+    },
+    "presion_estandar_bar": 1.0,
+    "criterio_de_fuentes": "1) NIST-JANAF para lo que sí está (CO, CO2, H2O, H2). 2) Smith-Van Ness-Abbott 7a ed. para el metanol (no está en JANAF). 3) NIST (WebBook, Chao et al. 1986, Wu et al. 2011) para el DME, que no está ni en JANAF ni en SVA.",
+    "nota_T_fuera_de_malla": "JANAF tabula cada 100 K. Para 450 y 550 K (y cualquier T intermedia) se interpola linealmente dGf y dHf entre los dos puntos vecinos.",
+    "advertencia_claves": "En data/sva_tables.json la clave C2H6O es ETANOL, no DME. Aquí el éter dimetílico siempre va con la clave DME y el metanol con CH3OH (en SVA es CH4O)."
+  },
+
+  "especies": ["CO", "CO2", "H2", "CH3OH", "H2O", "DME"],
+
+  "reacciones": {
+    "R1": {"texto": "CO + 2 H2 = CH3OH",          "nu": {"CO": -1, "H2": -2, "CH3OH": 1}},
+    "R2": {"texto": "CO2 + 3 H2 = CH3OH + H2O",   "nu": {"CO2": -1, "H2": -3, "CH3OH": 1, "H2O": 1}},
+    "R3": {"texto": "2 CH3OH = DME + H2O",        "nu": {"CH3OH": -2, "DME": 1, "H2O": 1}}
+  },
+
+  "janaf": {
+    "_fuente": "NIST-JANAF Thermochemical Tables, NIST Standard Reference Database 13, https://janaf.nist.gov/ (doi:10.18434/T42S31). Columnas delta-f H, delta-f G y log Kf de https://janaf.nist.gov/tables/<tabla>.txt",
+    "CO":  {"tabla": "C-093",
+            "dHf_kJ": {"298.15": -110.527, "400": -110.102, "500": -110.003, "600": -110.150},
+            "dGf_kJ": {"298.15": -137.163, "400": -146.338, "500": -155.414, "600": -164.486},
+            "logKf":  {"298.15": 24.030,   "400": 19.110,   "500": 16.236,   "600": 14.320}},
+    "CO2": {"tabla": "C-095",
+            "dHf_kJ": {"298.15": -393.522, "400": -393.583, "500": -393.666, "600": -393.803},
+            "dGf_kJ": {"298.15": -394.389, "400": -394.675, "500": -394.939, "600": -395.182},
+            "logKf":  {"298.15": 69.095,   "400": 51.539,   "500": 41.259,   "600": 34.404}},
+    "H2O": {"tabla": "H-064",
+            "dHf_kJ": {"298.15": -241.826, "400": -242.846, "500": -243.826, "600": -244.758},
+            "dGf_kJ": {"298.15": -228.582, "400": -223.901, "500": -219.051, "600": -214.007},
+            "logKf":  {"298.15": 40.047,   "400": 29.238,   "500": 22.884,   "600": 18.631}},
+    "H2":  {"tabla": "H-050 (estado de referencia)",
+            "dHf_kJ": {"298.15": 0.0, "400": 0.0, "500": 0.0, "600": 0.0},
+            "dGf_kJ": {"298.15": 0.0, "400": 0.0, "500": 0.0, "600": 0.0}},
+    "entropias_elementos_298": {
+      "_uso": "Solo para obtener ΔG°f,298 del DME a partir de su ΔH°f y su S°.",
+      "C(grafito)": {"tabla": "C-002", "S": 5.740},
+      "H2":         {"tabla": "H-050", "S": 130.680},
+      "O2":         {"tabla": "O-029", "S": 205.147}
+    },
+    "elementos_para_validar": {
+      "_uso": "Solo para la validación 5: ΔG°f(T) del DME calculado directamente con la tabla de Chao, sin el ajuste de Cp. Columnas H-H(Tr) (kJ/mol, Tr = 298.15 K) y S (J/(mol K)) de https://janaf.nist.gov/tables/<tabla>.txt, leídas el 2026-11-30.",
+      "T_K": [400, 500, 600],
+      "C(grafito)": {"tabla": "C-002", "H_menos_H298_kJ": [1.039, 2.365, 3.943], "S": [8.713, 11.662, 14.533]},
+      "H2":         {"tabla": "H-050", "H_menos_H298_kJ": [2.959, 5.882, 8.811], "S": [139.216, 145.737, 151.077]},
+      "O2":         {"tabla": "O-029", "H_menos_H298_kJ": [3.025, 6.084, 9.244], "S": [213.871, 220.693, 226.451]}
+    }
+  },
+
+  "sva": {
+    "_fuente": "Smith, Van Ness y Abbott, Introducción a la Termodinámica en Ingeniería Química, 7a ed. Tablas C.1 (Cp de gases), C.2 (Cp de sólidos) y C.4 (formación). Valores ya verificados en data/sva_tables.json y core/gibbs.py (_GRAFITO).",
+    "CH3OH":      {"clave_sva": "CH4O", "Hf298": -200660, "Gf298": -161960,
+                   "Cp_R": {"A": 2.211, "B": 12.216e-3, "C": -3.450e-6, "D": 0.0}},
+    "H2":         {"Hf298": 0, "Gf298": 0, "Cp_R": {"A": 3.249, "B": 0.422e-3, "C": 0.0, "D": 0.083e5}},
+    "O2":         {"Hf298": 0, "Gf298": 0, "Cp_R": {"A": 3.639, "B": 0.506e-3, "C": 0.0, "D": -0.227e5}},
+    "C(grafito)": {"Hf298": 0, "Gf298": 0, "Cp_R": {"A": 1.771, "B": 0.771e-3, "C": 0.0, "D": -0.867e5}}
+  },
+
+  "dme": {
+    "_fuentes": {
+      "Hf298": "NIST Chemistry WebBook, SRD 69, dimethyl ether (CAS 115-10-6), gas phase thermochemistry: ΔfH°gas = -184.1 ± 0.50 kJ/mol (Pilcher, Pell, et al., 1964). https://webbook.nist.gov/cgi/cbook.cgi?ID=C115106&Mask=1",
+      "S298 y Cp(T)": "Chao, Hall, Marsh y Wilhoit (1986), J. Phys. Chem. Ref. Data 15(4), 1369, Tabla 12 (gas ideal, 1 bar). doi:10.1063/1.555769. Los mismos Cp aparecen en el NIST WebBook.",
+      "criticas": "Wu, Zhou y Lemmon (2011), J. Phys. Chem. Ref. Data 40(2), 023104, Tabla 1. doi:10.1063/1.3582533"
+    },
+    "Hf298": -184100,
+    "S298": 267.34,
+    "Gf298_calculo": "ΔG°f = ΔH°f - T0*ΔS°f con ΔS°f = S°(DME) - [2 S°(C) + 3 S°(H2) + 1/2 S°(O2)] = 267.34 - 506.0935 = -238.7535 J/(mol K); T0 = 298.15 K",
+    "Gf298": -112915.6,
+    "Cp_tabla": {"T_K": [298.15, 300, 400, 500, 600, 700],
+                 "Cp_J_molK": [65.57, 65.80, 78.68, 91.36, 102.86, 113.03]},
+    "Cp_R_ajuste": {"_nota": "Ajuste por mínimos cuadrados de Cp/R = A + B*T + C*T^2 a los 6 puntos de Cp_tabla (R = 8.314). Error máximo 0.29 J/(mol K). El código debe rehacer el ajuste y comprobar que reproduce estos coeficientes.",
+                    "A": 2.47094, "B": 1.97822e-2, "C": -5.53126e-6, "D": 0.0},
+    "tabla_Chao_para_validar": {"_nota": "H°(T)-H°(0) en J/mol y S° en J/(mol K); sirve para contrastar ΔG°f(T) del DME sin usar el ajuste de Cp.",
+                                "T_K": [298.15, 400, 500, 600],
+                                "H_menos_H0": [14344, 21683, 30193, 39915],
+                                "S": [267.34, 288.42, 307.36, 325.05]}
+  },
+
+  "criticas": {
+    "_fuente": "Tabla B.1 de Smith-Van Ness-Abbott 7a ed. (data/criticas_b1.json) para CO, CO2, H2, CH3OH y H2O; DME de Wu, Zhou y Lemmon (2011).",
+    "CO":    {"Tc": 132.9,   "Pc": 34.99,  "omega": 0.048},
+    "CO2":   {"Tc": 304.2,   "Pc": 73.83,  "omega": 0.224},
+    "H2":    {"Tc": 33.19,   "Pc": 13.13,  "omega": -0.216},
+    "CH3OH": {"Tc": 512.6,   "Pc": 80.97,  "omega": 0.564},
+    "H2O":   {"Tc": 647.1,   "Pc": 220.55, "omega": 0.345},
+    "DME":   {"Tc": 400.378, "Pc": 53.368, "omega": 0.196}
+  },
+
+  "antoine_nist": {
+    "_fuente": "NIST Chemistry WebBook, phase change data. log10(Psat/bar) = A - B/(T/K + C). Solo para el indicador aproximado de condensación.",
+    "CH3OH": {"A": 5.15853, "B": 1569.613, "C": -34.846,  "T_min": 353.5, "T_max": 512.63, "ref": "Ambrose, Sprake, et al. (1975)"},
+    "H2O":   {"A": 3.55959, "B": 643.748,  "C": -198.043, "T_min": 379.0, "T_max": 573.0,  "ref": "Liu y Lindsay (1970)"}
+  },
+
+  "casos": {
+    "referencia": {"T_K": 500, "P_bar": 50, "n0_mol": {"CO": 20, "CO2": 5, "H2": 50, "CH3OH": 0, "H2O": 0, "DME": 0}},
+    "temperaturas_K": [450, 500, 550, 600],
+    "presiones_bar": [10, 30, 50, 70],
+    "relaciones_H2_CO": [1.5, 2.0, 3.0],
+    "_nota_H2_CO": "Se mantiene CO = 20 mol y CO2 = 5 mol; solo cambia H2 (30, 40 y 60 mol). La referencia corresponde a H2/CO = 2.5.",
+    "barridos_finos": {
+      "_uso": "Solo para las líneas de las figuras: [inicio, fin, paso]. Lo demás queda como en la referencia.",
+      "T_K": [450, 600, 10],
+      "P_bar": [10, 70, 5],
+      "H2_CO": [1.5, 3.0, 0.25]
+    }
+  }
+}

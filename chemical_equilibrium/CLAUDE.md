@@ -6,6 +6,8 @@ Cada ejercicio nuevo va en su propio folder, `ejercicios/sNN_ejN_tema/`, con su 
 
 `ejercicios/Ej. Sesion 29/` es la excepción, pedida por el usuario: guarda juntos los tres ejercicios de la sesión 29. Los nombres de archivo de los ejercicios anteriores se quedan como están aunque no coincidan con su folder (por ejemplo `s28_ej2_si_epitaxial/s28_si_epitaxial_lagrange.py`); no se renombran.
 
+`proyecto/` es otra excepción, pedida por el usuario: el proyecto final (metanol y DME) vive ahí, autocontenido (`modelo.py` no depende de `core/`) y con la ecuación de equilibrio en su forma rigurosa (SVA ec. 13.28), sin `core/convenciones.py`; ver `proyecto/README.md`.
+
 Los scripts no usan `parents[N]` para llegar a la raíz. Buscan hacia arriba la carpeta que contiene `core/`, e `import core.entorno` va justo después:
 
     RAIZ = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "core").is_dir())
