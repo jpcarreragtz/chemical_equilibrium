@@ -36,12 +36,43 @@ todas las salidas se regeneran.
 | `salidas/resultados_casos.csv` | Una fila por caso de la Tabla 1 y modelo |
 | `salidas/barridos.csv` | Los barridos finos de las figuras |
 | `salidas/fig1…fig5_*.png` | Las cinco figuras, a 200 dpi y sin título dentro de la imagen |
+| `matlab/proyecto_metanol_dme.m` | El mismo cálculo en MATLAB (entregable B): autocontenido y sin toolboxes. Se corre con Run y guarda sus figuras y un CSV en `matlab/salidas_matlab/`. Probado en GNU Octave: 9 PASS, 0 FAIL, y los avances coinciden con los de Python hasta la sexta decimal |
+| `reporte/Reporte_metanol_DME.docx` | El reporte (entregable A). El PDF queda fuera del repositorio por la regla `*.pdf` |
 
 `modelo.py` solo usa `numpy` y `scipy`, y no depende de `core/`: funciones
 cortas, sin clases y con vectores en el orden `CO, CO2, H2, CH3OH, H2O, DME`,
 para portarlo a MATLAB. El script principal usa `core` en tres lugares:
 `core.entorno` al inicio, `core.nonideal.phi_pitzer` en la validación 7 y
 `core.gibbs.minimizar_gibbs` en la validación 8.
+
+## De dónde sale cada figura y tabla del reporte
+
+Todas las figuras del reporte son los PNG que escribe `proyecto_metanol_dme.py`
+en `salidas/`, sin editar. Para regenerarlas basta volver a correr el script.
+El reporte no usa `fig1_lnK_vs_T.png`: esos valores van en su Tabla 2.
+
+| en el reporte | archivo | función que la dibuja | datos que grafica |
+|---|---|---|---|
+| Figura 1. Efecto de la temperatura | `salidas/fig2_efecto_T.png` | `figura_efecto` | `barridos.csv`, estudio `T` (líneas) y `resultados_casos.csv` (marcadores) |
+| Figura 2. Efecto de la presión | `salidas/fig3_efecto_P.png` | `figura_efecto` | `barridos.csv`, estudio `P`, y `resultados_casos.csv` |
+| Figura 3. Efecto de H2/CO | `salidas/fig4_efecto_H2_CO.png` | `figura_efecto` | `barridos.csv`, estudio `H2/CO`, y `resultados_casos.csv` |
+| Figura 4. Coeficientes de fugacidad contra P | `salidas/fig5_phi_vs_P.png` | `figura_phi` | columnas `phi_*` del estudio `P`, modelo PR |
+
+En las figuras 1 a 3 el panel (a) grafica `X_CO` y `X_CO2`, y el panel (b)
+`n_CH3OH_mol` y `n_DME_mol`. Línea continua y marcador lleno: Peng–Robinson;
+línea punteada y marcador hueco: gas ideal. Los marcadores son los casos de la
+Tabla 1 del enunciado. Las cuatro funciones se llaman desde `hacer_figuras`.
+
+| en el reporte | de dónde sale |
+|---|---|
+| Tabla 1. Propiedades de formación y críticas | `datos_proyecto.json`; impresa en la sección 1 de `RESULTADOS.md` |
+| Tabla 2. Constantes de equilibrio y ΔH° | `salidas/tabla_K.csv`; sección 3 de `RESULTADOS.md` |
+| Tabla 3. Indicadores con Peng–Robinson | `salidas/resultados_casos.csv`, renglones con modelo `PR`; secciones 4 a 6 y 8 de `RESULTADOS.md` |
+| Tabla 4. Efecto de la no idealidad | `salidas/resultados_casos.csv` (columnas `Z`, `phi_*` y `Kphi_*`); el cambio porcentual es PR contra gas ideal; secciones 4, 5 y 7 de `RESULTADOS.md` |
+
+`matlab/proyecto_metanol_dme.m` dibuja las mismas curvas con los mismos números
+(función `figuras`), pero con el estilo de MATLAB: no son las imágenes que están
+en el reporte.
 
 ## Modelo
 
