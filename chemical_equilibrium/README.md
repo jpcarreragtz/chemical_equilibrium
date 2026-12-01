@@ -51,6 +51,8 @@ chemical_equilibrium/
 │   ├── parcial2_otono2026/examen/    # 2do parcial práctico (22/10/2026): 3 problemas (etilbenceno→estireno, combustible CH4/H2, oxidación de H2S), correr_examen.py y RESUMEN_examen.md
 │   ├── parcial2_otono2026/practica/  # 5 ejercicios adicionales del 2do parcial + GUIA_planteamientos.md
 │   ├── parcial2_otono2026/simulacro/ # simulacro: 1 problema por tipo, copias de las plantillas (correr_simulacro.py)
+│   ├── parcial3_otono2026/examen/    # 3er parcial práctico (01/12/2026), Problema 3: pentanos a
+│   │                                 # 800 K, 1 y 5 bar, Lagrange en Python y GAMS
 │   └── primavera2026/           # o-cresol, n-butano→anhídrido maleico, pirólisis
 ├── proyecto/                    # proyecto final (Otoño 2026): equilibrio de metanol y DME, gas ideal y Peng–Robinson; autocontenido, ver proyecto/README.md
 ├── sql/                         # base de resultados SQLite: esquema, consultas y práctica

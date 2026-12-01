@@ -61,7 +61,8 @@ El reporte no usa `fig1_lnK_vs_T.png`: esos valores van en su Tabla 2.
 En las figuras 1 a 3 el panel (a) grafica `X_CO` y `X_CO2`, y el panel (b)
 `n_CH3OH_mol` y `n_DME_mol`. Línea continua y marcador lleno: Peng–Robinson;
 línea punteada y marcador hueco: gas ideal. Los marcadores son los casos de la
-Tabla 1 del enunciado. Las cuatro funciones se llaman desde `hacer_figuras`.
+Tabla 1 del enunciado. Las cuatro figuras se generan desde
+`hacer_figuras`, que también escribe `fig1_lnK_vs_T.png`.
 
 | en el reporte | de dónde sale |
 |---|---|

@@ -39,6 +39,7 @@ chemical_equilibrium/salidas/*.db-journal
 *.lst
 *.gdx
 # GAMS: opciones de IPOPT que escribe cada .gms (en cualquier carpeta) y reportes de
-# resultados regenerables, en ejercicios/ y en cualquiera de sus subfolders
+# resultados regenerables, en ejercicios/ y examenes/ y en cualquiera de sus subfolders
 ipopt.opt
 chemical_equilibrium/ejercicios/**/*_resultados.txt
+chemical_equilibrium/examenes/**/*_resultados.txt
